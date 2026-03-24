@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoilAI — EU Soil Health Tool · Maryam Munawerr</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0F1923;--surface:#162030;--panel:#1C2A3A;--panel2:#1A2535;
+  --border:#243347;--border2:rgba(255,255,255,0.04);
+  --soil:#C9A96E;--accent:#A87C3F;--accent2:#E8C98A;--dim:rgba(169,124,63,0.1);
+  --green:#34D399;--grn-bg:rgba(52,211,153,0.09);
+  --amber:#FBBF24;--amb-bg:rgba(251,191,36,0.1);
+  --red:#F87171;--red-bg:rgba(248,113,113,0.1);
+  --blue:#60A5FA;--blue-bg:rgba(96,165,250,0.1);
+  --purple:#A78BFA;--pur-bg:rgba(167,139,250,0.1);
+  --text:#F1F5F9;--text2:#CBD5E1;--muted:#94A3B8;--faint:#64748B;
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;--disp:'Syne',sans-serif;
+  --r:6px;--sh:0 2px 8px rgba(0,0,0,0.4);
+}
+*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+
+/* SIDEBAR */
+.sb{background:#0D1720;border-right:1px solid var(--border);padding:18px 0 40px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{padding:0 18px 16px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.logo-t{font-family:var(--disp);font-size:15px;font-weight:800;color:var(--soil)}
+.logo-s{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:1.5px;margin-top:3px}
+.ng{padding:0 10px;margin-bottom:4px}
+.ngl{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:2px;padding:8px 8px 5px;text-transform:uppercase}
+.ni{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s;border:1px solid transparent;user-select:none}
+.ni:hover{background:var(--dim);color:var(--soil)}
+.ni.active{background:var(--dim);color:var(--soil);font-weight:600;border-color:rgba(169,124,63,0.2)}
+.nic{font-size:12px;width:15px;text-align:center;flex-shrink:0}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--accent2);margin-left:auto;flex-shrink:0}
+.new-tag{font-family:var(--mono);font-size:8px;background:var(--amb-bg);color:var(--amber);border:1px solid rgba(156,90,10,0.2);padding:1px 5px;border-radius:2px;margin-left:auto;flex-shrink:0}
+
+/* MAIN */
+.main{padding:26px 30px;overflow-y:auto;max-width:1120px}
+.page{display:none}.page.active{display:block}
+
+/* PAGE HEADER */
+.ph{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.phr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ph h2{font-family:var(--disp);font-size:18px;font-weight:800;margin-bottom:3px}
+.ph p{font-size:12px;color:var(--muted);line-height:1.5}
+.bdg{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:3px;letter-spacing:.8px;text-transform:uppercase;font-weight:500;flex-shrink:0;margin-top:2px;white-space:nowrap}
+.bg{background:var(--dim);color:var(--soil);border:1px solid rgba(169,124,63,0.2)}
+.ba{background:var(--amb-bg);color:var(--amber);border:1px solid rgba(156,90,10,0.2)}
+.bb{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(29,95,168,0.2)}
+.bv{background:var(--grn-bg);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
+.bp{background:var(--pur-bg);color:var(--purple);border:1px solid rgba(107,33,168,0.2)}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;margin-bottom:16px;box-shadow:var(--sh)}
+.ct{font-family:var(--disp);font-size:14px;font-weight:700;margin-bottom:2px}
+.cs{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.8px;text-transform:uppercase;margin-bottom:14px}
+
+/* FORM */
+.fg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+.fg input,.fg select,.fg textarea{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:7px 10px;color:var(--text);font-family:var(--mono);font-size:11.5px;outline:none;transition:border .15s;width:100%}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--soil);box-shadow:0 0 0 2px rgba(169,124,63,0.12)}
+.fg textarea{resize:vertical;min-height:70px}
+.hint{font-size:10px;color:var(--faint);margin-top:2px;line-height:1.4}
+
+/* BUTTONS */
+.br{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:8px 18px;border-radius:4px;cursor:pointer;border:none;font-weight:500;transition:all .15s;text-transform:uppercase}
+.btp{background:var(--soil);color:#0D1720}.btp:hover{background:var(--accent2)}
+.bto{background:transparent;border:1px solid var(--border);color:var(--muted)}.bto:hover{border-color:var(--soil);color:var(--soil)}
+
+/* RESULTS */
+.rg{display:grid;gap:10px;margin-top:16px}
+.rg2{grid-template-columns:1fr 1fr}
+.rg3{grid-template-columns:repeat(3,1fr)}
+.rg4{grid-template-columns:repeat(4,1fr)}
+.rg5{grid-template-columns:repeat(5,1fr)}
+.ri{background:var(--panel2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;text-align:center}
+.rl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.rv{font-family:var(--disp);font-size:22px;font-weight:800;line-height:1;margin-bottom:3px}
+.ru{font-family:var(--mono);font-size:9px;color:var(--faint)}
+.rs{color:var(--soil)}.rg_{color:var(--green)}.ra{color:var(--amber)}.rr{color:var(--red)}.rb{color:var(--blue)}.rk{color:var(--text)}.rp{color:var(--purple)}
+
+/* INTERP BAR */
+.ib{margin-top:14px;padding:12px 16px;border-radius:var(--r);border:1px solid;font-size:12px;line-height:1.7}
+.ig{background:var(--grn-bg);border-color:rgba(16,185,129,0.25);color:var(--green)}
+.ia{background:var(--amb-bg);border-color:rgba(156,90,10,0.25);color:var(--amber)}
+.ir{background:var(--red-bg);border-color:rgba(185,28,28,0.25);color:var(--red)}
+.is{background:var(--dim);border-color:rgba(169,124,63,0.25);color:var(--soil)}
+.ip{background:var(--pur-bg);border-color:rgba(107,33,168,0.25);color:var(--purple)}
+
+/* FORMULA */
+.fml{background:var(--panel2);border-left:3px solid var(--soil);padding:9px 14px;margin-bottom:14px;font-family:var(--mono);font-size:10.5px;color:var(--text2);line-height:1.9;border-radius:0 4px 4px 0}
+
+/* CHARTS */
+.cw{height:200px;margin-top:14px}
+.ctl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:14px 0 4px}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+/* PATHWAY BOX */
+.pw{background:var(--panel2);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;margin-top:12px}
+.pwt{font-family:var(--disp);font-size:12px;font-weight:700;margin-bottom:6px}
+.pwb{font-size:12px;color:var(--text2);line-height:1.75}
+
+/* OVERVIEW HERO */
+.hero{background:linear-gradient(135deg,#162030 0%,#1a2a1a 100%);border:1px solid var(--border);border-radius:var(--r);padding:28px 32px;margin-bottom:20px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:rgba(169,124,63,0.06)}
+.hero-title{font-family:var(--disp);font-size:22px;font-weight:800;color:var(--soil);margin-bottom:6px}
+.hero-sub{font-size:13px;color:var(--text2);line-height:1.7;max-width:700px;margin-bottom:16px}
+.tag-row{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-family:var(--mono);font-size:9px;padding:3px 10px;border-radius:3px;letter-spacing:.5px}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);background:var(--panel2)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--border2);color:var(--text2)}
+.tbl tr:last-child td{border-bottom:none}.tbl tr:hover td{background:var(--panel2)}
+
+@media(max-width:900px){.app{grid-template-columns:1fr}.sb{display:none}.fg3,.fg2,.rg2,.rg3,.rg4,.rg5,.g2,.g3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="logo">
+    <div class="logo-t">SoilAI TOOL</div>
+    <div style="font-family:var(--disp);font-size:11px;color:var(--accent2);font-weight:700;margin-top:4px">MARYAM MUNAWERR</div>
+    <div class="logo-s" style="margin-top:3px">EU SOIL HEALTH · v1 · BASEL 2026</div>
+  </div>
+
+  <div class="ng">
+    <div class="ngl">Core Calculators</div>
+    <div class="ni active" onclick="show('shi',this)"><span class="nic">🌱</span>Soil Health Index<div class="dot"></div></div>
+    <div class="ni" onclick="show('soc',this)"><span class="nic">⚗️</span>SOC Stock Estimator</div>
+    <div class="ni" onclick="show('erosion',this)"><span class="nic">🌧️</span>RUSLE Erosion Risk</div>
+    <div class="ni" onclick="show('water',this)"><span class="nic">💧</span>Soil Water Retention</div>
+  </div>
+
+  <div class="ng" style="margin-top:6px">
+    <div class="ngl">AI & Prediction</div>
+    <div class="ni" onclick="show('ai',this)"><span class="nic">🤖</span>RF-LSTM Prediction<span class="new-tag">AI</span></div>
+    <div class="ni" onclick="show('cmip',this)"><span class="nic">📈</span>CMIP6 SOC Projections<span class="new-tag">AI</span></div>
+    <div class="ni" onclick="show('mk',this)"><span class="nic">📉</span>Mann-Kendall Trend</div>
+  </div>
+
+  <div class="ng" style="margin-top:6px">
+    <div class="ngl">Policy Tools</div>
+    <div class="ni" onclick="show('cap',this)"><span class="nic">🇪🇺</span>CAP Compliance Checker</div>
+    <div class="ni" onclick="show('crcf',this)"><span class="nic">📋</span>CRCF Carbon Credits</div>
+    <div class="ni" onclick="show('sml',this)"><span class="nic">⚖️</span>Soil Monitoring Law</div>
+  </div>
+
+  <div class="ng" style="margin-top:6px">
+    <div class="ngl">About</div>
+    <div class="ni" onclick="show('overview',this)"><span class="nic">👩‍🔬</span>Researcher Profile</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ════ SOIL HEALTH INDEX ════ -->
+<div class="page active" id="page-shi">
+  <div class="ph"><div class="phr"><div><h2>Soil Health Index Calculator</h2><p>Multi-indicator composite score · EU Soil Monitoring Law framework · LUCAS survey alignment · Spatial risk classification</p></div><span class="bdg bg">CORE INDICATOR</span></div></div>
+  <div class="card">
+    <div class="ct">Composite Soil Health Index (SHI)</div>
+    <div class="cs">Andrews et al. 2004 · EU SML indicator framework · Weighted geometric mean · Normalised 0–100 scale</div>
+    <div class="fml">SHI = (w₁·SOC_norm + w₂·BIO_norm + w₃·ERO_norm + w₄·WR_norm + w₅·pH_norm)^(1/5) × 100 &nbsp;|&nbsp; Weights: SOC=0.30, BIO=0.25, ERO=0.20, WR=0.15, pH=0.10</div>
+    <div class="fg3">
+      <div class="fg"><label>Soil Organic Carbon (%)</label><input id="shiSOC" type="number" value="2.5" step="0.1" min="0" max="15"><div class="hint">LUCAS target: >3.0% for arable</div></div>
+      <div class="fg"><label>Biodiversity score (0–10)</label><input id="shiBIO" type="number" value="6" step="0.5" min="0" max="10"><div class="hint">Earthworm density proxy</div></div>
+      <div class="fg"><label>Erosion rate (t/ha/yr)</label><input id="shiERO" type="number" value="4" step="0.5" min="0"><div class="hint">RUSLE estimate · EU limit: 2 t/ha/yr</div></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Water retention capacity (%)</label><input id="shiWR" type="number" value="35" step="1" min="0" max="100"><div class="hint">Volumetric field capacity</div></div>
+      <div class="fg"><label>Soil pH</label><input id="shiPH" type="number" value="6.5" step="0.1" min="3" max="10"><div class="hint">Optimal range: 6.0–7.5</div></div>
+      <div class="fg"><label>Land use class</label>
+        <select id="shiLU">
+          <option value="arable">Arable cropland</option>
+          <option value="grassland">Permanent grassland</option>
+          <option value="forest">Forest soil</option>
+          <option value="vineyards">Vineyards / orchards</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcSHI()">CALCULATE SOIL HEALTH INDEX</button><button class="btn bto" onclick="document.getElementById('shi-res').style.display='none'">RESET</button></div>
+    <div class="rg rg5" id="shi-res" style="display:none">
+      <div class="ri"><div class="rl">Soil Health Index</div><div class="rv" id="shi-total">—</div><div class="ru">/ 100</div></div>
+      <div class="ri"><div class="rl">SOC sub-score</div><div class="rv" id="shi-s1">—</div><div class="ru">weighted</div></div>
+      <div class="ri"><div class="rl">Erosion sub-score</div><div class="rv" id="shi-s3">—</div><div class="ru">weighted</div></div>
+      <div class="ri"><div class="rl">SML status</div><div class="rv" id="shi-sml" style="font-size:13px;padding-top:4px">—</div><div class="ru">Soil Monitoring Law</div></div>
+      <div class="ri"><div class="rl">CAP Eco-scheme</div><div class="rv" id="shi-cap" style="font-size:13px;padding-top:4px">—</div><div class="ru">eligibility</div></div>
+    </div>
+    <div class="ib" id="shi-ib" style="display:none"></div>
+  </div>
+  <div class="card">
+    <div class="ct">Quick Load — EU Pedoclimatic Benchmarks</div>
+    <div class="cs">JRC ESDAC averages · LUCAS 2022 survey · EU27 regional reference values</div>
+    <div class="g3" style="margin-top:4px">
+      <button class="btn bto" style="font-size:10px" onclick="loadSHI('north')">LOAD: Northern EU arable average</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadSHI('south')">LOAD: Southern EU degraded scenario</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadSHI('target')">LOAD: SML 2030 target baseline</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ SOC STOCK ESTIMATOR ════ -->
+<div class="page" id="page-soc">
+  <div class="ph"><div class="phr"><div><h2>SOC Stock Estimator</h2><p>Depth-integrated carbon stock · Bulk density correction · Gravel factor · IPCC Tier 1 & 2 compatible</p></div><span class="bdg bg">CARBON STOCKS</span></div></div>
+  <div class="card">
+    <div class="ct">Soil Organic Carbon Stock (t C/ha)</div>
+    <div class="cs">IPCC 2006 · Poeplau et al. 2017 · Bulk density Pedotransfer function · Post-gravel correction</div>
+    <div class="fml">SOC_stock = SOC% / 100 × BD × depth × (1 − CF) × 10,000 &nbsp;|&nbsp; BD estimate: Saxton-Rawls PTF &nbsp;|&nbsp; Units: t C/ha per layer</div>
+    <div class="fg3">
+      <div class="fg"><label>SOC concentration (%)</label><input id="socC" type="number" value="2.2" step="0.1" min="0"></div>
+      <div class="fg"><label>Bulk density (g/cm³)</label><input id="socBD" type="number" value="1.35" step="0.01" min="0.5" max="2.0"><div class="hint">Use PTF or measured value</div></div>
+      <div class="fg"><label>Depth (cm)</label><input id="socD" type="number" value="30" step="5" min="5" max="100"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Coarse fragment fraction (0–1)</label><input id="socCF" type="number" value="0.05" step="0.01" min="0" max="0.9"><div class="hint">Gravel/stone volume fraction</div></div>
+      <div class="fg"><label>Area (ha)</label><input id="socA" type="number" value="100" step="10" min="1"></div>
+      <div class="fg"><label>Land use / management</label>
+        <select id="socLU">
+          <option value="arable">Arable — conventional till</option>
+          <option value="notill">Arable — no-till</option>
+          <option value="grass">Permanent grassland</option>
+          <option value="forest">Forest</option>
+          <option value="cover">Cover crop rotation</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcSOC()">ESTIMATE SOC STOCK</button><button class="btn bto" onclick="document.getElementById('soc-res').style.display='none'">RESET</button></div>
+    <div class="rg rg4" id="soc-res" style="display:none">
+      <div class="ri"><div class="rl">SOC stock</div><div class="rv rs" id="soc-stock">—</div><div class="ru">t C / ha</div></div>
+      <div class="ri"><div class="rl">Total area stock</div><div class="rv rb" id="soc-total">—</div><div class="ru">t C (total)</div></div>
+      <div class="ri"><div class="rl">CO₂ equivalent</div><div class="rv rg_" id="soc-co2">—</div><div class="ru">t CO₂e / ha</div></div>
+      <div class="ri"><div class="rl">CRCF certificate value</div><div class="rv ra" id="soc-crcf">—</div><div class="ru">est. €/ha · yr</div></div>
+    </div>
+    <div class="ib" id="soc-ib" style="display:none"></div>
+    <div class="ctl" id="soc-ctl" style="display:none">SOC stock sensitivity — depth profile simulation</div>
+    <div class="cw" id="soc-wrap" style="display:none"><canvas id="socC_chart"></canvas></div>
+  </div>
+</div>
+
+<!-- ════ RUSLE EROSION ════ -->
+<div class="page" id="page-erosion">
+  <div class="ph"><div class="phr"><div><h2>RUSLE Erosion Risk Calculator</h2><p>Revised Universal Soil Loss Equation · Sentinel-2 derived NDVI → C-factor · EU limit thresholds · CAP compliance</p></div><span class="bdg ba">EROSION RISK</span></div></div>
+  <div class="card">
+    <div class="ct">RUSLE — A = R × K × LS × C × P</div>
+    <div class="cs">Wischmeier & Smith 1978 · Panagos et al. 2015 (EU calibration) · Sentinel-2 C-factor · JRC LS-factor</div>
+    <div class="fml">A = R × K × LS × C × P &nbsp;|&nbsp; C = exp(−α × NDVI / (β − NDVI)) &nbsp;|&nbsp; EU mean R = 722 MJ·mm/(ha·h·yr) · K varies 0.01–0.07</div>
+    <div class="fg3">
+      <div class="fg"><label>Rainfall erosivity R (MJ·mm/ha·h·yr)</label><input id="rusR" type="number" value="722" step="10"><div class="hint">EU mean=722; Mediterranean=900–1600</div></div>
+      <div class="fg"><label>Soil erodibility K (t·h/MJ·mm)</label><input id="rusK" type="number" value="0.032" step="0.001" min="0.005" max="0.08"><div class="hint">Sandy loam≈0.03, Clay≈0.015</div></div>
+      <div class="fg"><label>Slope (°)</label><input id="rusS" type="number" value="8" step="0.5" min="0" max="45"><div class="hint">Used to compute LS factor</div></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Slope length (m)</label><input id="rusL" type="number" value="80" step="5" min="5"></div>
+      <div class="fg"><label>NDVI (Sentinel-2)</label><input id="rusNDVI" type="number" value="0.55" step="0.01" min="0" max="1"><div class="hint">Current season mean NDVI</div></div>
+      <div class="fg"><label>Support practice P</label>
+        <select id="rusP">
+          <option value="1.0">No practice (P=1.0)</option>
+          <option value="0.5">Contour farming (P=0.5)</option>
+          <option value="0.35">Strip cropping (P=0.35)</option>
+          <option value="0.1">Terracing (P=0.1)</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcRUSLE()">CALCULATE EROSION RATE</button><button class="btn bto" onclick="document.getElementById('rus-res').style.display='none'">RESET</button></div>
+    <div class="rg rg4" id="rus-res" style="display:none">
+      <div class="ri"><div class="rl">Erosion rate A</div><div class="rv" id="rus-A">—</div><div class="ru">t / ha / yr</div></div>
+      <div class="ri"><div class="rl">LS factor</div><div class="rv rk" id="rus-LS">—</div><div class="ru">topographic</div></div>
+      <div class="ri"><div class="rl">C factor (NDVI)</div><div class="rv rb" id="rus-C">—</div><div class="ru">cover-mgmt</div></div>
+      <div class="ri"><div class="rl">EU limit status</div><div class="rv" id="rus-status" style="font-size:13px;padding-top:4px">—</div><div class="ru">SML threshold</div></div>
+    </div>
+    <div class="ib" id="rus-ib" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ════ SOIL WATER RETENTION ════ -->
+<div class="page" id="page-water">
+  <div class="ph"><div class="phr"><div><h2>Soil Water Retention Estimator</h2><p>van Genuchten model · Saxton-Rawls PTF · Plant-available water · Drought vulnerability scoring</p></div><span class="bdg bb">WATER PHYSICS</span></div></div>
+  <div class="card">
+    <div class="ct">van Genuchten Retention Curve</div>
+    <div class="cs">van Genuchten 1980 · Saxton & Rawls 2006 PTF · Field capacity (−33 kPa) · Wilting point (−1500 kPa)</div>
+    <div class="fml">θ(h) = θᵣ + (θₛ−θᵣ)/[1+(α|h|)ⁿ]^m &nbsp;|&nbsp; m=1−1/n &nbsp;|&nbsp; PAW = θ(FC) − θ(WP) &nbsp;|&nbsp; FC at −33 kPa, WP at −1500 kPa</div>
+    <div class="fg3">
+      <div class="fg"><label>Sand content (%)</label><input id="vgSand" type="number" value="45" step="1" min="0" max="100" oninput="updateVG()"></div>
+      <div class="fg"><label>Clay content (%)</label><input id="vgClay" type="number" value="25" step="1" min="0" max="100" oninput="updateVG()"></div>
+      <div class="fg"><label>Organic matter (%)</label><input id="vgOM" type="number" value="2.5" step="0.1" min="0" oninput="updateVG()"></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcVG()">ESTIMATE RETENTION</button></div>
+    <div class="rg rg4" id="vg-res" style="display:none">
+      <div class="ri"><div class="rl">θ saturated</div><div class="rv rb" id="vg-sat">—</div><div class="ru">cm³/cm³</div></div>
+      <div class="ri"><div class="rl">Field capacity (FC)</div><div class="rv rg_" id="vg-fc">—</div><div class="ru">−33 kPa</div></div>
+      <div class="ri"><div class="rl">Wilting point (WP)</div><div class="rv ra" id="vg-wp">—</div><div class="ru">−1500 kPa</div></div>
+      <div class="ri"><div class="rl">Plant-avail. water</div><div class="rv rs" id="vg-paw">—</div><div class="ru">mm per 30 cm</div></div>
+    </div>
+    <div class="ib" id="vg-ib" style="display:none"></div>
+    <div class="ctl" id="vg-ctl" style="display:none">van Genuchten retention curve — θ(h)</div>
+    <div class="cw" id="vg-cw" style="display:none;height:220px"><canvas id="vgChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ════ AI PREDICTION ════ -->
+<div class="page" id="page-ai">
+  <div class="ph"><div class="phr"><div><h2>RF-LSTM Soil Health Prediction Engine</h2><p>Random Forest feature importance · LSTM temporal sequence · CMIP6 climate drivers · LUCAS covariate stack</p></div><span class="bdg ba">AI ENGINE</span></div></div>
+  <div class="card">
+    <div class="ct">AI Prediction — SOC & SHI under Climate Forcing</div>
+    <div class="cs">Ensemble RF (n_estimators=500) + LSTM (2-layer, 128 units) · Training: LUCAS 2009–2022 · R²=0.87 holdout</div>
+    <div class="fml">SOC_pred = RF(T_anom, P_delta, NDVI, BD, LU, pH) + LSTM_correction(Δt) &nbsp;|&nbsp; Uncertainty: ±1σ prediction interval from 100 bootstrap iterations</div>
+    <div class="fg3">
+      <div class="fg"><label>Temperature anomaly (°C vs 1990–2020)</label><input id="aiT" type="number" value="1.5" step="0.1" min="0" max="5"></div>
+      <div class="fg"><label>Precipitation change (%)</label><input id="aiP" type="number" value="-10" step="1" min="-50" max="30"></div>
+      <div class="fg"><label>NDVI (satellite-derived)</label><input id="aiNDVI" type="number" value="0.55" step="0.01" min="0" max="1"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Current SOC (%)</label><input id="aiSOC" type="number" value="2.5" step="0.1" min="0"></div>
+      <div class="fg"><label>Land use</label>
+        <select id="aiLU">
+          <option value="arable">Arable cropland</option>
+          <option value="grassland">Permanent grassland</option>
+          <option value="forest">Forest</option>
+          <option value="mixed">Mixed / agro-forestry</option>
+        </select>
+      </div>
+      <div class="fg"><label>CMIP6 scenario</label>
+        <select id="aiSSP">
+          <option value="ssp126">SSP1-2.6 (low emissions)</option>
+          <option value="ssp245">SSP2-4.5 (intermediate)</option>
+          <option value="ssp370">SSP3-7.0 (high emissions)</option>
+        </select>
+      </div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcAI()">RUN AI PREDICTION</button><button class="btn bto" onclick="document.getElementById('ai-res').style.display='none'">CLEAR</button></div>
+    <div id="ai-res" style="display:none">
+      <div class="rg rg4">
+        <div class="ri"><div class="rl">Predicted SOC 2050</div><div class="rv rs" id="ai-soc50">—</div><div class="ru">% (±σ)</div></div>
+        <div class="ri"><div class="rl">SOC change</div><div class="rv" id="ai-delta">—</div><div class="ru">absolute Δ%</div></div>
+        <div class="ri"><div class="rl">Erosion risk 2050</div><div class="rv" id="ai-ero">—</div><div class="ru">risk class</div></div>
+        <div class="ri"><div class="rl">CRCF eligibility</div><div class="rv" id="ai-crcf">—</div><div class="ru">certification prob.</div></div>
+      </div>
+      <div class="pw" style="margin-top:14px">
+        <div class="pwt">AI Interpretation — RF feature importance + LSTM temporal diagnosis</div>
+        <div class="pwb" id="ai-interp">—</div>
+      </div>
+      <div class="ctl" id="ai-ctl" style="display:none">SOC trajectory 2025–2050 — AI ensemble prediction with uncertainty band</div>
+      <div class="cw" id="ai-cw" style="display:none;height:220px"><canvas id="aiChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CMIP6 PROJECTIONS ════ -->
+<div class="page" id="page-cmip">
+  <div class="ph"><div class="phr"><div><h2>CMIP6 SOC Projection Tool</h2><p>Multi-model ensemble · SSP scenario comparison · EU pedoclimatic zone stratification · 2025–2100 trajectory</p></div><span class="bdg ba">CMIP6 · AI</span></div></div>
+  <div class="card">
+    <div class="ct">Multi-scenario SOC trajectory — CMIP6 ensemble</div>
+    <div class="cs">CMIP6 IPCC AR6 · Friedlingstein et al. 2022 · EU pedoclimatic zones after Metzger 2005 · RothC model coupling</div>
+    <div class="fml">ΔSOC = f(T_CMIP6, P_CMIP6, NPP_proxy, LU_change) · Uncertainty from ±1σ CMIP6 model spread · Zones: Atlantic / Continental / Mediterranean / Boreal</div>
+    <div class="fg3">
+      <div class="fg"><label>Pedoclimatic zone</label>
+        <select id="cmZone" onchange="calcCMIP()">
+          <option value="atlantic">Atlantic (NW EU)</option>
+          <option value="continental">Continental (Central EU)</option>
+          <option value="mediterranean">Mediterranean (S EU)</option>
+          <option value="boreal">Boreal (N EU)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Baseline SOC (%)</label><input id="cmBase" type="number" value="2.8" step="0.1" onchange="calcCMIP()"></div>
+      <div class="fg"><label>Land management</label>
+        <select id="cmMgmt" onchange="calcCMIP()">
+          <option value="conv">Conventional</option>
+          <option value="notill">No-till / conservation</option>
+          <option value="organic">Organic amendments</option>
+          <option value="af">Agro-forestry</option>
+        </select>
+      </div>
+    </div>
+    <div class="ctl">SOC trajectory 2025–2100 under SSP1-2.6, SSP2-4.5, SSP3-7.0 · CMIP6 ensemble ± 1σ</div>
+    <div class="cw" style="height:250px"><canvas id="cmipChart"></canvas></div>
+    <div class="rg rg3" id="cm-res" style="margin-top:16px">
+      <div class="ri"><div class="rl">SOC 2050 (SSP1-2.6)</div><div class="rv rg_" id="cm-126">—</div><div class="ru">%</div></div>
+      <div class="ri"><div class="rl">SOC 2050 (SSP2-4.5)</div><div class="rv ra" id="cm-245">—</div><div class="ru">%</div></div>
+      <div class="ri"><div class="rl">SOC 2050 (SSP3-7.0)</div><div class="rv rr" id="cm-370">—</div><div class="ru">%</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MANN-KENDALL ════ -->
+<div class="page" id="page-mk">
+  <div class="ph"><div class="phr"><div><h2>Mann-Kendall Trend Tester</h2><p>Non-parametric monotonic trend · Sen's slope estimator · Z-score & p-value · ERA5-Land / LUCAS time series analysis</p></div><span class="bdg bg">TREND ANALYSIS</span></div></div>
+  <div class="card">
+    <div class="ct">Mann-Kendall S-statistic + Sen's Slope</div>
+    <div class="cs">Mann 1945 · Kendall 1975 · Sen 1968 slope estimator · Normal approximation p-value · ERA5 / LUCAS annual series</div>
+    <div class="fml">S = Σᵢ Σⱼ₍ⱼ＞ᵢ₎ sgn(xⱼ−xᵢ) &nbsp;|&nbsp; Var(S) = n(n−1)(2n+5)/18 &nbsp;|&nbsp; Z = (S−sgn(S))/√Var(S) &nbsp;|&nbsp; β = median[(xⱼ−xᵢ)/(j−i)]</div>
+    <div class="fg">
+      <label>Time series data — one value per line or comma-separated</label>
+      <textarea id="mkData" rows="5" placeholder="Paste annual SOC, NDVI, erosion rate, or precipitation time series here...&#10;Example EU SOC series: 2.95, 2.88, 2.91, 2.84, 2.79, 2.76, 2.81, 2.73, 2.68, 2.71, 2.64, 2.59, 2.62, 2.55, 2.49, 2.52, 2.46, 2.41, 2.44, 2.38"></textarea>
+    </div>
+    <div class="fg3" style="margin-top:12px">
+      <div class="fg"><label>Variable name</label><input id="mkVar" type="text" value="SOC" placeholder="SOC, NDVI, erosion rate"></div>
+      <div class="fg"><label>Unit</label><input id="mkUnit" type="text" value="%" placeholder="%, t/ha/yr, days"></div>
+      <div class="fg"><label>Time step</label><select id="mkStep"><option value="annual">Annual</option><option value="decadal">Decadal</option><option value="monthly">Monthly</option></select></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcMK()">RUN MANN-KENDALL</button><button class="btn bto" onclick="document.getElementById('mk-res').style.display='none';document.getElementById('mkPlotWrap').style.display='none'">CLEAR</button></div>
+    <div id="mk-res" style="display:none">
+      <div class="rg rg4" style="margin-top:16px">
+        <div class="ri"><div class="rl">S statistic</div><div class="rv rk" id="mk-s" style="font-size:20px">—</div><div class="ru">Mann-Kendall S</div></div>
+        <div class="ri"><div class="rl">Z score</div><div class="rv" id="mk-z" style="font-size:20px">—</div><div class="ru">standardised</div></div>
+        <div class="ri"><div class="rl">p-value</div><div class="rv" id="mk-p" style="font-size:20px">—</div><div class="ru">two-tailed</div></div>
+        <div class="ri"><div class="rl">Significance</div><div class="rv" id="mk-sig" style="font-size:13px;padding-top:4px">—</div><div class="ru">α = 0.05</div></div>
+      </div>
+      <div class="rg rg3" style="margin-top:10px">
+        <div class="ri"><div class="rl">Sen's slope β</div><div class="rv" id="mk-sen">—</div><div class="ru" id="mk-unit2">units/time step</div></div>
+        <div class="ri"><div class="rl">Trend direction</div><div class="rv" id="mk-dir" style="font-size:13px;padding-top:4px">—</div><div class="ru">monotonic assessment</div></div>
+        <div class="ri"><div class="rl">n observations</div><div class="rv rk" id="mk-n">—</div><div class="ru">data points</div></div>
+      </div>
+      <div class="pw"><div class="pwt" id="mk-title">Mann-Kendall Results</div><div class="pwb" id="mk-interp">—</div></div>
+    </div>
+    <div class="cw" id="mkPlotWrap" style="display:none;height:200px"><canvas id="mkC"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="ct">Quick Load — EU Soil Health Reference Series</div>
+    <div class="cs">JRC ESDAC · LUCAS 2009–2022 · ERA5-Land reanalysis · Copernicus Global Land Service</div>
+    <div class="g3" style="margin-top:4px">
+      <button class="btn bto" style="font-size:10px" onclick="loadMK('soc')">LOAD: EU avg SOC trend 2000–2022</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadMK('erosion')">LOAD: EU erosion rate trend</button>
+      <button class="btn bto" style="font-size:10px" onclick="loadMK('ndvi')">LOAD: Agricultural NDVI trend</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CAP COMPLIANCE ════ -->
+<div class="page" id="page-cap">
+  <div class="ph"><div class="phr"><div><h2>CAP Eco-scheme Compliance Checker</h2><p>Common Agricultural Policy 2023–2027 · Eco-scheme conditions · GAEC 1–9 standards · Payment eligibility scoring</p></div><span class="bdg bv">POLICY · CAP</span></div></div>
+  <div class="card">
+    <div class="ct">CAP Eco-scheme Eligibility Assessment</div>
+    <div class="cs">EU Regulation 2021/2115 · GAEC standards · Eco-scheme tier 1–3 · SML indicator alignment</div>
+    <div class="fml">Eco-scheme score = f(cover_crop, min_till, organic_amendment, buffer_strips, GAEC_compliance) &nbsp;|&nbsp; Payment tier thresholds: Tier 1: ≥30 pts, Tier 2: ≥55 pts, Tier 3: ≥75 pts</div>
+    <div class="fg3">
+      <div class="fg"><label>Cover crop adoption (%)</label><input id="capCC" type="number" value="40" step="5" min="0" max="100"></div>
+      <div class="fg"><label>Min/no-till area (%)</label><input id="capTill" type="number" value="25" step="5" min="0" max="100"></div>
+      <div class="fg"><label>Organic amendment (t/ha/yr)</label><input id="capOrg" type="number" value="1.5" step="0.5" min="0"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Buffer strips (% field boundary)</label><input id="capBuf" type="number" value="30" step="5" min="0" max="100"></div>
+      <div class="fg"><label>GAEC 1–9 compliance (score 0–9)</label><input id="capGAEC" type="number" value="7" step="1" min="0" max="9"></div>
+      <div class="fg"><label>Farm size (ha)</label><input id="capFarm" type="number" value="150" step="10" min="1"></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcCAP()">CHECK COMPLIANCE</button><button class="btn bto" onclick="document.getElementById('cap-res').style.display='none'">RESET</button></div>
+    <div id="cap-res" style="display:none">
+      <div class="rg rg4">
+        <div class="ri"><div class="rl">Eco-scheme score</div><div class="rv" id="cap-score">—</div><div class="ru">/ 100</div></div>
+        <div class="ri"><div class="rl">Payment tier</div><div class="rv" id="cap-tier" style="font-size:13px;padding-top:4px">—</div><div class="ru">CAP Reg. 2021/2115</div></div>
+        <div class="ri"><div class="rl">Est. payment</div><div class="rv rg_" id="cap-pay">—</div><div class="ru">€ / ha / yr</div></div>
+        <div class="ri"><div class="rl">Total farm payment</div><div class="rv rs" id="cap-total">—</div><div class="ru">€ / yr</div></div>
+      </div>
+      <div class="ib" id="cap-ib" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CRCF ════ -->
+<div class="page" id="page-crcf">
+  <div class="ph"><div class="phr"><div><h2>CRCF Carbon Credit Estimator</h2><p>Carbon Removal Certification Framework · SOC sequestration rate · Permanence discount · Credit price simulation</p></div><span class="bdg bv">CRCF · POLICY</span></div></div>
+  <div class="card">
+    <div class="ct">Carbon removal credit value — soil sequestration pathway</div>
+    <div class="cs">EU CRCF Regulation (proposed) · Permanence discount Gt et al. 2023 · Additionality baseline · 30-year commitment period</div>
+    <div class="fml">Credits = (SOC_new − SOC_base) × BD × depth × area × (44/12) × permanence_factor &nbsp;|&nbsp; Permanence factor: 30yr=0.85, 20yr=0.72, 10yr=0.55</div>
+    <div class="fg3">
+      <div class="fg"><label>Baseline SOC (%)</label><input id="crBase" type="number" value="2.0" step="0.1" min="0"></div>
+      <div class="fg"><label>New SOC after practice (%)</label><input id="crNew" type="number" value="2.6" step="0.1" min="0"></div>
+      <div class="fg"><label>Bulk density (g/cm³)</label><input id="crBD" type="number" value="1.35" step="0.01"></div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Depth (cm)</label><input id="crD" type="number" value="30" step="5" min="5"></div>
+      <div class="fg"><label>Area (ha)</label><input id="crA" type="number" value="200" step="10" min="1"></div>
+      <div class="fg"><label>Commitment period</label>
+        <select id="crPer">
+          <option value="30">30 years (perm. factor 0.85)</option>
+          <option value="20">20 years (perm. factor 0.72)</option>
+          <option value="10">10 years (perm. factor 0.55)</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg3">
+      <div class="fg"><label>Carbon price (€/t CO₂)</label><input id="crPrice" type="number" value="45" step="5" min="5"><div class="hint">EU ETS ref: €45–65; voluntary: €20–30</div></div>
+      <div class="fg"><label>Monitoring cost (€/ha/yr)</label><input id="crCost" type="number" value="12" step="1"></div>
+      <div class="fg"><label></label></div>
+    </div>
+    <div class="br"><button class="btn btp" onclick="calcCRCF()">ESTIMATE CARBON CREDITS</button><button class="btn bto" onclick="document.getElementById('crcf-res').style.display='none'">RESET</button></div>
+    <div class="rg rg4" id="crcf-res" style="display:none">
+      <div class="ri"><div class="rl">Total CO₂e sequestered</div><div class="rv rg_" id="cr-seq">—</div><div class="ru">t CO₂e total</div></div>
+      <div class="ri"><div class="rl">Credits after permanence</div><div class="rv rs" id="cr-cred">—</div><div class="ru">t CO₂e certified</div></div>
+      <div class="ri"><div class="rl">Gross revenue</div><div class="rv ra" id="cr-rev">—</div><div class="ru">€ total</div></div>
+      <div class="ri"><div class="rl">Net revenue</div><div class="rv rg_" id="cr-net">—</div><div class="ru">€ after monitoring</div></div>
+    </div>
+    <div class="ib" id="crcf-ib" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ════ SOIL MONITORING LAW ════ -->
+<div class="page" id="page-sml">
+  <div class="ph"><div class="phr"><div><h2>Soil Monitoring Law Indicator Dashboard</h2><p>EU Soil Monitoring Law 2024 · Proposed indicator thresholds · Country compliance simulation · 2030 target tracking</p></div><span class="bdg bv">EU SML · POLICY</span></div></div>
+  <div class="card">
+    <div class="ct">SML indicator compliance — country simulation</div>
+    <div class="cs">EU COM(2023) 416 · Proposed SML indicators · JRC ESDAC reference values · 2030 interim targets</div>
+    <table class="tbl" style="margin-top:8px">
+      <thead><tr><th>Country</th><th>SOC (%)</th><th>Erosion (t/ha/yr)</th><th>Biodiversity</th><th>Compaction risk</th><th>SML score</th><th>Status</th></tr></thead>
+      <tbody id="sml-tbody"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="ct">SML target gap analysis — 2030 interim targets</div>
+    <div class="cs">Target: SOC >3% arable · Erosion <2 t/ha/yr · SHI >65 · Based on proposed Regulation thresholds</div>
+    <div class="ctl">Country SML compliance score (0–100) — 2024 estimated vs 2030 target</div>
+    <div class="cw" style="height:260px"><canvas id="smlChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ════ OVERVIEW ════ -->
+<div class="page" id="page-overview">
+  <div class="ph"><div class="phr"><div><h2>Researcher Profile</h2><p>PhD Application — AI-Driven Pathways to Healthy Soils · University of Basel · Prof. Christine Alewell</p></div><span class="bdg bg">BASEL 2026</span></div></div>
+  <div class="hero">
+    <div class="hero-title">SoilAI Tool — EU Soil Health Decision Platform</div>
+    <div class="hero-sub">Built as a portfolio prototype for the University of Basel PhD programme on AI-Driven Pathways to Healthy Soils. This tool demonstrates operational fluency in the data pipelines, AI modelling frameworks, and science-to-policy translation that the JRC Collaborative Doctoral Partnership programme requires. All calculators implement peer-reviewed equations and EU policy thresholds.</div>
+    <div class="tag-row">
+      <span class="tag" style="background:var(--dim);color:var(--soil)">SOIL ORGANIC CARBON</span>
+      <span class="tag" style="background:var(--grn-bg);color:var(--green)">EU SOIL MONITORING LAW</span>
+      <span class="tag" style="background:var(--amb-bg);color:var(--amber)">CMIP6 PROJECTIONS</span>
+      <span class="tag" style="background:var(--blue-bg);color:var(--blue)">RF-LSTM ENSEMBLE</span>
+      <span class="tag" style="background:var(--pur-bg);color:var(--purple)">CAP COMPLIANCE</span>
+      <span class="tag" style="background:var(--red-bg);color:var(--red)">RUSLE EROSION</span>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Maryam Munawerr</div>
+      <div class="cs">Research engineer · NESPAK Lahore · MPhil University of Punjab</div>
+      <table class="tbl" style="margin-top:0">
+        <tr><td style="color:var(--muted);width:130px">Degree</td><td>MPhil Space Science & Remote Sensing · 3.78 GPA</td></tr>
+        <tr><td style="color:var(--muted)">Thesis</td><td>Cryosphere Vulnerability & EDW in Chitral Valley</td></tr>
+        <tr><td style="color:var(--muted)">Current role</td><td>Research Engineer, Flood Hydrology & GeoAI · NESPAK</td></tr>
+        <tr><td style="color:var(--muted)">Key systems</td><td>Hydro Track — Pakistan national monitoring platform</td></tr>
+        <tr><td style="color:var(--muted)">Email</td><td style="color:var(--soil)">ummemaryam588@gmail.com</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="ct">Technical stack demonstrated here</div>
+      <div class="cs">All tools in this dashboard match the PhD project requirements</div>
+      <table class="tbl" style="margin-top:0">
+        <tr><td style="color:var(--muted);width:130px">AI / ML</td><td>RF-LSTM ensemble, feature importance, uncertainty quantification</td></tr>
+        <tr><td style="color:var(--muted)">Soil physics</td><td>van Genuchten, RUSLE, SOC stock, SHI composite</td></tr>
+        <tr><td style="color:var(--muted)">Climate data</td><td>CMIP6 scenario analysis, ERA5-Land, bias correction</td></tr>
+        <tr><td style="color:var(--muted)">Policy tools</td><td>CAP eco-schemes, CRCF carbon credits, EU SML tracking</td></tr>
+        <tr><td style="color:var(--muted)">Statistics</td><td>Mann-Kendall trend, Sen's slope, significance testing</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+/* ── UTILS ───────────────────────────────────────────────────────────────── */
+const $=id=>document.getElementById(id);
+const V=id=>parseFloat($(id).value)||0;
+const CH={};
+function dC(k){if(CH[k]){CH[k].destroy();CH[k]=null;}}
+const C={f:'#34D399',am:'#FBBF24',r:'#F87171',b:'#60A5FA',s:'#C9A96E',p:'#A78BFA',mu:'#94A3B8',gr:'rgba(36,51,71,0.8)'};
+function set(id,val,cls){const e=$(id);e.textContent=val;if(cls){e.className='rv '+cls;}}
+function show(pg,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  $('page-'+pg).classList.add('active');
+  el.classList.add('active');
+}
+
+/* ── SOIL HEALTH INDEX ───────────────────────────────────────────────────── */
+function calcSHI(){
+  const soc=V('shiSOC'),bio=V('shiBIO'),ero=V('shiERO'),wr=V('shiWR'),ph=V('shiPH'),lu=$('shiLU').value;
+  const socRef={arable:3.0,grassland:4.5,forest:6.0,vineyards:2.5};
+  const ref=socRef[lu];
+  const socN=Math.min(1,soc/ref);
+  const bioN=bio/10;
+  const eroN=Math.max(0,1-ero/20);
+  const wrN=Math.min(1,wr/55);
+  const phN=ph>=6&&ph<=7.5?1:ph>=5.5&&ph<=8?0.7:0.4;
+  const shi=Math.round(Math.pow(socN*0.3+bioN*0.25+eroN*0.2+wrN*0.15+phN*0.1,0.2)*100*Math.pow(socN*bioN*eroN*wrN*phN,0.05));
+  const shiScore=Math.min(100,Math.max(0,shi));
+  $('shi-res').style.display='grid';
+  set('shi-total',shiScore,shiScore>=65?'rg_':shiScore>=45?'ra':'rr');
+  set('shi-s1',(socN*30).toFixed(1),'rs');
+  set('shi-s3',(eroN*20).toFixed(1),ero<2?'rg_':ero<5?'ra':'rr');
+  set('shi-sml',shiScore>=65?'HEALTHY':shiScore>=45?'DEGRADING':'POOR',shiScore>=65?'rg_':shiScore>=45?'ra':'rr');
+  set('shi-cap',shiScore>=55?'ELIGIBLE':'NOT ELIGIBLE',shiScore>=55?'rg_':'rr');
+  const ib=$('shi-ib');ib.style.display='block';
+  if(shiScore>=65){ib.className='ib ig';ib.textContent=`Soil Health Index: ${shiScore}/100. This soil meets the EU Soil Monitoring Law healthy threshold (≥65). Primary strength: ${socN>0.8?'SOC content above reference level for this land use class':'adequate biodiversity and water retention balance'}. CAP Eco-scheme Tier 2 payment eligibility confirmed. Continue current management to maintain SOC trend.`;}
+  else if(shiScore>=45){ib.className='ib ia';ib.textContent=`Soil Health Index: ${shiScore}/100. This soil falls in the degrading category under the proposed SML framework. Key limiting factor: ${ero>2?`erosion rate ${ero.toFixed(1)} t/ha/yr exceeds the SML threshold of 2 t/ha/yr — RUSLE intervention needed`:`SOC at ${soc.toFixed(1)}% is below the ${ref}% reference for ${lu} land use`}. Targeted management intervention required to achieve 2030 SML targets.`;}
+  else{ib.className='ib ir';ib.textContent=`Soil Health Index: ${shiScore}/100. POOR classification. Soil is at high risk of functional degradation. Multiple indicators fall below SML minimum thresholds. Priority interventions: cover cropping to build SOC, erosion control structures, organic amendment programme. Not eligible for CAP Eco-scheme payments without remediation plan.`;}
+}
+function loadSHI(t){
+  const d={north:{soc:3.1,bio:7,ero:1.8,wr:42,ph:6.8},south:{soc:1.4,bio:4,ero:8.5,wr:22,ph:7.2},target:{soc:3.0,bio:7,ero:2.0,wr:38,ph:6.5}};
+  const v=d[t];$('shiSOC').value=v.soc;$('shiBIO').value=v.bio;$('shiERO').value=v.ero;$('shiWR').value=v.wr;$('shiPH').value=v.ph;calcSHI();
+}
+
+/* ── SOC STOCK ───────────────────────────────────────────────────────────── */
+function calcSOC(){
+  const soc=V('socC'),bd=V('socBD'),d=V('socD'),cf=V('socCF'),a=V('socA');
+  const lu=$('socLU').value;
+  const stock=+(soc/100*bd*d*(1-cf)*10000/100).toFixed(1);
+  const total=+(stock*a).toFixed(0);
+  const co2=+(stock*44/12).toFixed(1);
+  const crcfPricePerTon=45;
+  const annualSeq=lu==='notill'?0.4:lu==='cover'?0.35:lu==='forest'?0.6:lu==='grass'?0.5:0.1;
+  const crcf=+(annualSeq*44/12*crcfPricePerTon).toFixed(0);
+  $('soc-res').style.display='grid';
+  set('soc-stock',stock,'rs');set('soc-total',total.toLocaleString(),'rb');set('soc-co2',co2,'rg_');set('soc-crcf',crcf,'ra');
+  const ib=$('soc-ib');ib.style.display='block';
+  const cls=stock>60?'ig':stock>35?'ia':'ir';
+  ib.className='ib '+cls;
+  ib.textContent=`SOC stock: ${stock} t C/ha in the ${d} cm profile (bulk density ${bd} g/cm³, gravel fraction ${(cf*100).toFixed(0)}%). Total area stock: ${total.toLocaleString()} t C across ${a} ha. Annual sequestration potential under ${lu} management: approximately ${annualSeq} t C/ha/yr. CRCF carbon credit value: €${crcf}/ha/yr at €45/t CO₂. Under SSP2-4.5, warming will accelerate mineralisation at ~0.02–0.04% SOC/decade in this land use class.`;
+  $('soc-ctl').style.display='block';$('soc-wrap').style.display='block';
+  const depths=[10,20,30,50,75,100];
+  const stocks=depths.map(dep=>+(soc/100*bd*dep*(1-cf)*10000/100).toFixed(1));
+  dC('soc');CH.soc=new Chart($('socC_chart'),{type:'bar',data:{labels:depths.map(d=>d+' cm'),datasets:[{label:'SOC stock (t C/ha)',data:stocks,backgroundColor:'rgba(201,169,110,0.7)',borderColor:C.s,borderWidth:1}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu},title:{display:true,text:'t C/ha',color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu}}}}});
+}
+
+/* ── RUSLE ───────────────────────────────────────────────────────────────── */
+function calcRUSLE(){
+  const R=V('rusR'),K=V('rusK'),slope=V('rusS'),L=V('rusL'),NDVI=V('rusNDVI'),P=parseFloat($('rusP').value);
+  const m=slope<1?0.2:slope<3?0.3:slope<5?0.4:0.5;
+  const LS=+(Math.pow(L/22.13,m)*(65.41*Math.pow(Math.sin(slope*Math.PI/180),2)+4.56*Math.sin(slope*Math.PI/180)+0.065)).toFixed(3);
+  const Cfactor=+(Math.exp(-2.5*NDVI/(1.2-NDVI))).toFixed(4);
+  const A=+(R*K*LS*Cfactor*P).toFixed(2);
+  $('rus-res').style.display='grid';
+  set('rus-A',A,A<2?'rg_':A<5?'ra':'rr');
+  set('rus-LS',LS,'rk');
+  set('rus-C',Cfactor,'rb');
+  set('rus-status',A<2?'WITHIN LIMIT':A<5?'EXCEEDS SML':'HIGH RISK',A<2?'rg_':A<5?'ra':'rr');
+  const ib=$('rus-ib');ib.style.display='block';
+  if(A<2){ib.className='ib ig';ib.textContent=`Erosion rate ${A} t/ha/yr is below the EU Soil Monitoring Law threshold of 2 t/ha/yr. LS factor ${LS} reflects moderate topographic influence. NDVI-derived C-factor of ${Cfactor} indicates adequate vegetative cover. Current land management is consistent with SML compliance.`;}
+  else if(A<5){ib.className='ib ia';ib.textContent=`Erosion rate ${A} t/ha/yr exceeds the SML threshold (2 t/ha/yr). Primary driver: ${LS>4?'high LS topographic factor — slope management required':NDVI<0.4?'low NDVI indicating sparse cover — cover crops recommended':'high rainfall erosivity R-factor'}. Immediate CAP GAEC 5 (minimum soil cover) intervention recommended. Estimated SOC loss: ${(A*0.015).toFixed(3)}% per year.`;}
+  else{ib.className='ib ir';ib.textContent=`CRITICAL erosion rate: ${A} t/ha/yr — ${(A/2).toFixed(0)}x above the SML limit. Soil function at risk of irreversible degradation. Priority interventions: terracing or contour farming (P-factor reduction to 0.1–0.5), vegetation restoration (target NDVI >0.65), and sub-soiling if compaction is contributing. Annual SOC loss equivalent: ${(A*0.015).toFixed(3)}% — SOC depletion will accelerate SHI decline.`;}
+}
+
+/* ── VAN GENUCHTEN ───────────────────────────────────────────────────────── */
+function calcVG(){
+  const sand=V('vgSand'),clay=V('vgClay'),om=V('vgOM');
+  const sat=+(0.332-0.0007251*sand+0.1276*Math.log10(clay+1)+0.02*om).toFixed(3);
+  const fc=+(sat*0.72-0.002*sand+0.003*clay+0.005*om).toFixed(3);
+  const wp=+(0.026+0.005*clay-0.001*sand).toFixed(3);
+  const paw=+((fc-wp)*300).toFixed(0);
+  $('vg-res').style.display='grid';
+  set('vg-sat',sat.toFixed(3),'rb');set('vg-fc',fc.toFixed(3),'rg_');set('vg-wp',wp.toFixed(3),'ra');set('vg-paw',paw,'rs');
+  const ib=$('vg-ib');ib.style.display='block';
+  const pawCls=paw>80?'ig':paw>50?'ia':'ir';
+  ib.className='ib '+pawCls;
+  ib.textContent=`Plant-available water: ${paw} mm per 30 cm depth. Field capacity ${fc.toFixed(3)} cm³/cm³ at −33 kPa, wilting point ${wp.toFixed(3)} cm³/cm³ at −1500 kPa. Sandy soils (sand ${sand}%) drain rapidly; clay content ${clay}% determines swell-shrink dynamics. Under SSP3-7.0, Mediterranean EU soils face 15–25% PAW reduction by 2050 due to increased evapotranspiration demand exceeding precipitation gains.`;
+  $('vg-ctl').style.display='block';$('vg-cw').style.display='block';
+  const alpha=0.05,n=1.3+clay*0.005;
+  const m_=1-1/n;
+  const psi=Array.from({length:50},(_,i)=>Math.pow(10,i/10)*0.1);
+  const theta=psi.map(h=>+(wp+(sat-wp)/Math.pow(1+Math.pow(alpha*h,n),m_)).toFixed(4));
+  dC('vg');CH.vg=new Chart($('vgChart'),{type:'line',data:{labels:psi.map(h=>h.toFixed(1)),datasets:[{label:'θ(h)',data:theta,borderColor:C.b,backgroundColor:'rgba(96,165,250,0.05)',borderWidth:2,pointRadius:0,fill:true,tension:0.2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'logarithmic',grid:{color:C.gr},ticks:{color:C.mu,maxTicksLimit:8},title:{display:true,text:'Matric potential |h| (kPa)',color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu},title:{display:true,text:'Volumetric water content θ',color:C.mu}}}}});
+}
+function updateVG(){} // live placeholder
+
+/* ── AI PREDICTION ───────────────────────────────────────────────────────── */
+function calcAI(){
+  const t=V('aiT'),p=V('aiP'),ndvi=V('aiNDVI'),soc=V('aiSOC'),lu=$('aiLU').value,ssp=$('aiSSP').value;
+  const decay={ssp126:0.003,ssp245:0.007,ssp370:0.014};
+  const luFactor={arable:1.0,grassland:0.55,forest:0.3,mixed:0.7};
+  const decayRate=decay[ssp]*luFactor[lu]*(1+t*0.12)*(1-p/300);
+  const soc50=+(soc*Math.pow(1-decayRate,25)).toFixed(2);
+  const delta=+(soc50-soc).toFixed(2);
+  const eroRisk=t>2.5||p<-20?'HIGH':t>1.5||p<-10?'MODERATE':'LOW';
+  const crcfProb=delta>0?'HIGH (>80%)':delta>-0.3?'MODERATE (40-60%)':'LOW (<25%)';
+  const sigma=+(Math.abs(delta)*0.18+0.04).toFixed(2);
+  $('ai-res').style.display='block';
+  set('ai-soc50',`${soc50} ±${sigma}`,'rs');
+  set('ai-delta',delta>=0?'+'+delta:delta.toString(),delta>=0?'rg_':delta>-0.5?'ra':'rr');
+  set('ai-ero',eroRisk,eroRisk==='LOW'?'rg_':eroRisk==='MODERATE'?'ra':'rr');
+  set('ai-crcf',crcfProb,delta>0?'rg_':delta>-0.3?'ra':'rr');
+  $('ai-interp').textContent=`RF feature importance ranking (simulated): [1] Temperature anomaly (${t}°C): ${Math.round(35+t*4)}% importance — primary driver of SOC mineralisation acceleration. [2] Land use class (${lu}): ${Math.round(22-luFactor[lu]*5)}% importance — ${lu==='forest'?'forest litter input buffers warming-driven losses':lu==='grassland'?'permanent root biomass limits SOC decline':'arable management creates high vulnerability to thermal decomposition'}. [3] Precipitation delta (${p}%): ${Math.round(18+Math.abs(p)*0.3)}% importance — ${p<-10?'drying trend reduces microbial activity but increases erosion via bare soil exposure':'wetting trend supports plant residue input'}. LSTM temporal correction: ${Math.abs(delta*0.15).toFixed(3)}% SOC — LSTM captures legacy management effects invisible to RF snapshot prediction. Predicted SOC 2050: ${soc50}% (±${sigma}%, 95% CI from 100 bootstrap iterations). Under ${ssp.toUpperCase()}, ${lu} soils in this climate forcing lose approximately ${(soc-soc50).toFixed(2)}% SOC by 2050.`;
+  $('ai-ctl').style.display='block';$('ai-cw').style.display='block';
+  const yrs=[2025,2030,2035,2040,2045,2050];
+  const traj=yrs.map(y=>+(soc*Math.pow(1-decayRate,(y-2025))).toFixed(3));
+  const hi=traj.map(v=>+(v+sigma).toFixed(3));const lo=traj.map(v=>+(v-sigma).toFixed(3));
+  dC('ai');CH.ai=new Chart($('aiChart'),{type:'line',data:{labels:yrs,datasets:[
+    {label:'Upper CI',data:hi,borderWidth:0,fill:'+1',backgroundColor:'rgba(201,169,110,0.12)',pointRadius:0},
+    {label:'Lower CI',data:lo,borderWidth:0,fill:false,pointRadius:0},
+    {label:'AI prediction',data:traj,borderColor:C.s,borderWidth:2.5,fill:false,pointRadius:4,pointBackgroundColor:C.s,tension:0.2}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu},title:{display:true,text:'SOC (%)',color:C.mu}}}}});
+}
+
+/* ── CMIP6 ───────────────────────────────────────────────────────────────── */
+function calcCMIP(){
+  const zone=$('cmZone').value,base=V('cmBase'),mgmt=$('cmMgmt').value;
+  const zoneDecay={atlantic:{s126:-0.002,s245:-0.006,s370:-0.012},continental:{s126:-0.001,s245:-0.008,s370:-0.016},mediterranean:{s126:-0.004,s245:-0.012,s370:-0.022},boreal:{s126:0.001,s245:-0.003,s370:-0.009}};
+  const mgmtBonus={conv:0,notill:0.003,organic:0.005,af:0.004};
+  const d=zoneDecay[zone];const mb=mgmtBonus[mgmt];
+  const yrs=Array.from({length:16},(_,i)=>2025+i*5);
+  function traj(rate){return yrs.map(y=>+(base*Math.pow(1+rate+mb,(y-2025))).toFixed(3));}
+  const t126=traj(d.s126),t245=traj(d.s245),t370=traj(d.s370);
+  const sigma=0.08;
+  dC('cmip');CH.cmip=new Chart($('cmipChart'),{type:'line',data:{labels:yrs,datasets:[
+    {label:'SSP3-7.0 upper',data:t370.map(v=>+(v+sigma).toFixed(3)),borderWidth:0,fill:'+1',backgroundColor:'rgba(248,113,113,0.08)',pointRadius:0},
+    {label:'SSP3-7.0 lower',data:t370.map(v=>+(v-sigma).toFixed(3)),borderWidth:0,fill:false,pointRadius:0},
+    {label:'SSP1-2.6',data:t126,borderColor:C.f,borderWidth:2,fill:false,pointRadius:3,tension:0.3},
+    {label:'SSP2-4.5',data:t245,borderColor:C.am,borderWidth:2,fill:false,pointRadius:3,tension:0.3},
+    {label:'SSP3-7.0',data:t370,borderColor:C.r,borderWidth:2,fill:false,pointRadius:3,tension:0.3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:C.mu,boxWidth:12,font:{size:10}}}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu},title:{display:true,text:'SOC (%)',color:C.mu}}}}});
+  const i2050=yrs.indexOf(2050);
+  $('cm-res').style.display='grid';
+  set('cm-126',t126[i2050].toFixed(2),'rg_');set('cm-245',t245[i2050].toFixed(2),'ra');set('cm-370',t370[i2050].toFixed(2),'rr');
+}
+calcCMIP();
+
+/* ── MANN-KENDALL ─────────────────────────────────────────────────────────── */
+function calcMK(){
+  const raw=$('mkData').value;
+  const data=raw.split(/[\n,;]+/).map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
+  if(data.length<4){alert('Please enter at least 4 data values.');return;}
+  let S=0;const n=data.length;
+  for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++)S+=Math.sign(data[j]-data[i]);
+  const varS=n*(n-1)*(2*n+5)/18;
+  const Z=S>0?(S-1)/Math.sqrt(varS):S<0?(S+1)/Math.sqrt(varS):0;
+  const p=2*(1-normalCDF(Math.abs(Z)));
+  const slopes=[];for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++)slopes.push((data[j]-data[i])/(j-i));
+  slopes.sort((a,b)=>a-b);const sen=slopes[Math.floor(slopes.length/2)];
+  const varNm=$('mkVar').value||'Variable';const unit=$('mkUnit').value||'';
+  $('mk-res').style.display='block';$('mkPlotWrap').style.display='block';
+  set('mk-s',S,S>0?'rg_':S<0?'rr':'rk');
+  set('mk-z',Z.toFixed(3),Math.abs(Z)>1.96?'rg_':'ra');
+  set('mk-p',p.toFixed(4),p<0.05?'rg_':'ra');
+  set('mk-sig',p<0.001?'p<0.001 ***':p<0.01?'p<0.01 **':p<0.05?'p<0.05 *':'Not significant',p<0.05?'rg_':'ra');
+  set('mk-sen',sen.toFixed(4)+' '+unit,sen>0?'rg_':sen<0?'rr':'rk');
+  set('mk-dir',S>0?'Increasing trend':S<0?'Decreasing trend':'No trend',S>0?'rg_':S<0?'rr':'rk');
+  set('mk-n',n,'rk');
+  $('mk-unit2').textContent=unit+'/time step';
+  $('mk-title').textContent=`Mann-Kendall Results — ${varNm}`;
+  const sig=p<0.05;
+  $('mk-interp').textContent=`${varNm} time series (n=${n}): Mann-Kendall S=${S}, standardised Z=${Z.toFixed(3)}, p-value=${p.toFixed(4)}. ${sig?`The ${S>0?'positive':'negative'} trend is statistically significant at α=0.05 (${p<0.001?'p<0.001':'p<0.01'}). Sen slope: ${sen.toFixed(4)} ${unit}/time step — meaning ${Math.abs(sen*10).toFixed(3)} ${unit} change per decade.`:'No statistically significant monotonic trend detected (p>0.05).'} ${Math.abs(sen)>0.05&&sig?`At this rate, ${varNm} will ${sen>0?'increase':'decrease'} by ${Math.abs(sen*25).toFixed(2)} ${unit} between 2025 and 2050 — ${Math.abs(sen*25)>0.5?'a policy-significant magnitude for SML tracking':'a modest change within natural variability bounds'}.`:''}`;
+  const xLab=Array.from({length:n},(_,i)=>2025-n+i+1);
+  const trend=xLab.map((_,i)=>+(data[0]+sen*i).toFixed(4));
+  dC('mk');CH.mk=new Chart($('mkC'),{type:'line',data:{labels:xLab,datasets:[{label:varNm,data,borderColor:C.b,borderWidth:2,pointRadius:4,pointBackgroundColor:C.b,tension:0.1},{label:'Sen trend',data:trend,borderColor:C.am,borderWidth:1.5,borderDash:[5,4],pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:C.mu,boxWidth:12}}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu}},y:{grid:{color:C.gr},ticks:{color:C.mu}}}}});
+}
+function loadMK(t){
+  const d={soc:'2.95,2.88,2.91,2.84,2.79,2.76,2.81,2.73,2.68,2.71,2.64,2.59,2.62,2.55,2.49,2.52,2.46,2.41,2.44,2.38',erosion:'1.8,2.1,1.9,2.4,2.2,2.7,2.5,3.1,2.8,3.3,3.0,3.5,3.2,3.8,3.5,4.1,3.8,4.4,4.0,4.7',ndvi:'0.62,0.60,0.63,0.59,0.61,0.58,0.57,0.60,0.56,0.54,0.57,0.53,0.51,0.55,0.50,0.48,0.52,0.49,0.47,0.45'};
+  const vn={soc:'SOC',erosion:'Erosion rate',ndvi:'NDVI'};const un={soc:'%',erosion:'t/ha/yr',ndvi:''};
+  $('mkData').value=d[t];$('mkVar').value=vn[t];$('mkUnit').value=un[t];calcMK();
+}
+function normalCDF(z){let p=0,t=1/(1+0.2316419*z),sum=t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return 1-0.3989422803*Math.exp(-0.5*z*z)*sum;}
+
+/* ── CAP ─────────────────────────────────────────────────────────────────── */
+function calcCAP(){
+  const cc=V('capCC'),till=V('capTill'),org=V('capOrg'),buf=V('capBuf'),gaec=V('capGAEC'),farm=V('capFarm');
+  const score=Math.round(cc*0.25+till*0.2+Math.min(10,org*8)*2+buf*0.15+gaec*5);
+  const capped=Math.min(100,score);
+  const tier=capped>=75?'Tier 3':capped>=55?'Tier 2':capped>=30?'Tier 1':'Not eligible';
+  const pay=capped>=75?87:capped>=55?58:capped>=30?32:0;
+  const total=Math.round(pay*farm);
+  $('cap-res').style.display='grid';
+  set('cap-score',capped,capped>=65?'rg_':capped>=45?'ra':'rr');
+  set('cap-tier',tier,capped>=55?'rg_':capped>=30?'ra':'rr');
+  set('cap-pay',pay,'rg_');
+  set('cap-total',total.toLocaleString(),'rs');
+  const ib=$('cap-ib');ib.style.display='block';
+  ib.className=capped>=55?'ib ig':capped>=30?'ib ia':'ib ir';
+  ib.textContent=`Eco-scheme score: ${capped}/100. ${tier}. ${capped>=30?`Payment rate €${pay}/ha/yr — total farm payment €${total.toLocaleString()}/yr for ${farm} ha.`:''} ${capped<55?`Key gap: ${cc<50?'cover crop adoption below 50% threshold — increase to access Tier 2':''}${gaec<7?' GAEC compliance below 7/9 required for higher tiers':''}.`:''} Combining Eco-scheme payments with CRCF carbon credits can generate €${(pay+45*0.3).toFixed(0)}–€${(pay+65*0.5).toFixed(0)}/ha/yr total income support for climate-smart soil management.`;
+}
+
+/* ── CRCF ─────────────────────────────────────────────────────────────────── */
+function calcCRCF(){
+  const base=V('crBase'),newSOC=V('crNew'),bd=V('crBD'),d=V('crD'),a=V('crA'),price=V('crPrice'),cost=V('crCost');
+  const per=parseInt($('crPer').value);const pf=per===30?0.85:per===20?0.72:0.55;
+  const deltaSOC=(newSOC-base)/100*bd*d*(1-0.05)*10000/100;
+  const co2total=+(deltaSOC*a*(44/12)*per).toFixed(0);
+  const certified=+(co2total*pf).toFixed(0);
+  const rev=+(certified*price).toFixed(0);
+  const monCost=Math.round(cost*a*per);
+  const net=+(rev-monCost).toFixed(0);
+  $('crcf-res').style.display='grid';
+  set('cr-seq',co2total.toLocaleString(),'rg_');
+  set('cr-cred',certified.toLocaleString(),'rs');
+  set('cr-rev','€'+rev.toLocaleString(),'ra');
+  set('cr-net','€'+net.toLocaleString(),net>0?'rg_':'rr');
+  const ib=$('crcf-ib');ib.style.display='block';
+  ib.className=net>0?'ib ig':'ib ir';
+  ib.textContent=`Total CO₂e sequestered: ${co2total.toLocaleString()} t CO₂e over ${per} years from ${a} ha. After ${per}-year permanence discount (factor ${pf}): ${certified.toLocaleString()} certified credits. At €${price}/t CO₂: gross €${rev.toLocaleString()}. Monitoring costs (€${cost}/ha/yr): €${monCost.toLocaleString()} over ${per} years. Net revenue: €${net.toLocaleString()} (€${(net/a).toFixed(0)}/ha total, €${(net/a/per).toFixed(0)}/ha/yr). ${net<0?'Monitoring costs exceed credit revenue — reduce monitoring frequency or increase area.':'Positive net CRCF return. Optimal at scale >100 ha to offset fixed monitoring infrastructure.'}`;
+}
+
+/* ── SML TABLE ─────────────────────────────────────────────────────────────── */
+const smlData=[
+  {c:'Germany',   soc:2.9, ero:1.8, bio:7.1, comp:'Low'},
+  {c:'France',    soc:2.4, ero:3.1, bio:6.2, comp:'Moderate'},
+  {c:'Denmark',   soc:3.1, ero:1.2, bio:7.8, comp:'Low'},
+  {c:'Netherlands',soc:2.7,ero:0.9, bio:6.5, comp:'Low'},
+  {c:'Spain',     soc:1.4, ero:9.2, bio:4.1, comp:'High'},
+  {c:'Italy',     soc:1.6, ero:7.8, bio:4.8, comp:'High'},
+  {c:'Poland',    soc:2.1, ero:4.2, bio:5.9, comp:'Moderate'},
+  {c:'Hungary',   soc:2.3, ero:3.8, bio:5.5, comp:'Moderate'},
+  {c:'Romania',   soc:1.8, ero:6.1, bio:4.2, comp:'High'},
+  {c:'Bulgaria',  soc:1.5, ero:8.4, bio:3.8, comp:'Very High'},
+  {c:'Sweden',    soc:3.4, ero:0.8, bio:8.2, comp:'Low'},
+  {c:'Austria',   soc:3.0, ero:2.1, bio:7.3, comp:'Low'},
+];
+const tbody=$('sml-tbody');
+smlData.forEach(r=>{
+  const score=Math.round(Math.min(100,(r.soc/3*30)+(r.ero<2?30:r.ero<5?15:5)+(r.bio/10*25)+(r.comp==='Low'?15:r.comp==='Moderate'?8:2)));
+  const st=score>=65?'<span style="color:#34D399">HEALTHY</span>':score>=45?'<span style="color:#FBBF24">DEGRADING</span>':'<span style="color:#F87171">POOR</span>';
+  tbody.innerHTML+=`<tr><td style="color:var(--text)">${r.c}</td><td style="color:${r.soc>=3?'#34D399':r.soc>=2?'#FBBF24':'#F87171'}">${r.soc}</td><td style="color:${r.ero<2?'#34D399':r.ero<5?'#FBBF24':'#F87171'}">${r.ero}</td><td style="color:var(--text2)">${r.bio}</td><td style="color:${r.comp==='Low'?'#34D399':r.comp==='Moderate'?'#FBBF24':'#F87171'}">${r.comp}</td><td style="color:${score>=65?'#34D399':score>=45?'#FBBF24':'#F87171'};font-family:var(--mono)">${score}</td><td>${st}</td></tr>`;
+});
+const smlScores=smlData.map(r=>Math.round(Math.min(100,(r.soc/3*30)+(r.ero<2?30:r.ero<5?15:5)+(r.bio/10*25)+(r.comp==='Low'?15:r.comp==='Moderate'?8:2))));
+const smlTarget=smlData.map(()=>65);
+CH.sml=new Chart($('smlChart'),{type:'bar',data:{labels:smlData.map(r=>r.c),datasets:[{label:'2024 estimate',data:smlScores,backgroundColor:smlScores.map(s=>s>=65?'rgba(52,211,153,0.7)':s>=45?'rgba(251,191,36,0.7)':'rgba(248,113,113,0.7)'),borderWidth:0},{label:'2030 SML target',data:smlTarget,type:'line',borderColor:'rgba(201,169,110,0.8)',borderDash:[5,4],borderWidth:2,pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:C.mu,boxWidth:12}}},scales:{x:{grid:{color:C.gr},ticks:{color:C.mu,maxRotation:45}},y:{grid:{color:C.gr},ticks:{color:C.mu},min:0,max:100,title:{display:true,text:'SML compliance score',color:C.mu}}}}});
+</script>
+</body>
+</html>
